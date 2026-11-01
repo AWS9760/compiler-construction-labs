@@ -3,6 +3,76 @@
   "configurations": [
     {
       "type": "java",
+      "name": "Challenge_UserGrammar",
+      "request": "launch",
+      "mainClass": "Lab8.Challenge_UserGrammar",
+      "projectName": "Compiler Construction_1eba3d11"
+    },
+    {
+      "type": "java",
+      "name": "Extension_NonLL1",
+      "request": "launch",
+      "mainClass": "Lab8.Extension_NonLL1",
+      "projectName": "Compiler Construction_1eba3d11"
+    },
+    {
+      "type": "java",
+      "name": "Task7_PredictiveParser",
+      "request": "launch",
+      "mainClass": "Lab8.Task7_PredictiveParser",
+      "projectName": "Compiler Construction_1eba3d11"
+    },
+    {
+      "type": "java",
+      "name": "Task6_ParsingTable",
+      "request": "launch",
+      "mainClass": "Lab8.Task6_ParsingTable",
+      "projectName": "Compiler Construction_1eba3d11"
+    },
+    {
+      "type": "java",
+      "name": "Task5_LL1Check",
+      "request": "launch",
+      "mainClass": "Lab8.Task5_LL1Check",
+      "projectName": "Compiler Construction_1eba3d11"
+    },
+    {
+      "type": "java",
+      "name": "Task4_FollowSets",
+      "request": "launch",
+      "mainClass": "Lab8.Task4_FollowSets",
+      "projectName": "Compiler Construction_1eba3d11"
+    },
+    {
+      "type": "java",
+      "name": "Task3_FirstSets",
+      "request": "launch",
+      "mainClass": "Lab8.Task3_FirstSets",
+      "projectName": "Compiler Construction_1eba3d11"
+    },
+    {
+      "type": "java",
+      "name": "Task2_IdentifySymbols",
+      "request": "launch",
+      "mainClass": "Lab8.Task2_IdentifySymbols",
+      "projectName": "Compiler Construction_1eba3d11"
+    },
+    {
+      "type": "java",
+      "name": "Task1_StoreGrammar",
+      "request": "launch",
+      "mainClass": "Lab8.Task1_StoreGrammar",
+      "projectName": "Compiler Construction_1eba3d11"
+    },
+    {
+      "type": "java",
+      "name": "ExpressionConverter",
+      "request": "launch",
+      "mainClass": "Lab2.ExpressionConverter",
+      "projectName": "Compiler Construction_1eba3d11"
+    },
+    {
+      "type": "java",
       "name": "finalChallenge",
       "request": "launch",
       "mainClass": "Lab7.finalChallenge",
