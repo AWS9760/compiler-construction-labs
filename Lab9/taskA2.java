@@ -1,0 +1,123 @@
+import java.util.*;
+
+public class taskA2 {
+
+    static final String EPSILON = "ε";   // epsilon
+    static final String END = "$";
+    static final String NT = "E";             // the only non-terminal
+
+    // ---------- Grammar data ----------
+    static List<List<String>> productions = new ArrayList<>();   // bodies of E -> ...
+    static Set<String> terminals = new LinkedHashSet<>();        // includes $
+    static Map<String, Integer> level = new LinkedHashMap<>();   // operator precedence level
+    static Map<String, Character> assoc = new LinkedHashMap<>(); // 'L', 'R' (or 'P' = prefix/unary)
+    static String operand = null;
+    static boolean hasParens = false;
+
+    // =====================================================================
+    // TASK A1 : Store the grammar (no ORT entries are typed anywhere)
+    // =====================================================================
+    static void createGrammar() {
+        addProduction("E", "-", "E");     // E -> E - E
+        addProduction("E", "/", "E");     // E -> E / E
+        addProduction("E", "^", "E");     // E -> E ^ E
+        addProduction("(", "E", ")");     // E -> ( E )
+        addProduction("num");             // E -> num
+
+        declareOperator("-", 1, 'L');     // lowest precedence, left associative
+        declareOperator("/", 2, 'L');     // middle precedence, left associative
+        declareOperator("^", 3, 'R');     // highest precedence, RIGHT associative
+    }
+
+    // addProduction("E", "-", "E") stores the body of E -> E - E
+    static void addProduction(String... body) {
+        productions.add(Arrays.asList(body));
+    }
+
+    static void declareOperator(String op, int lvl, char assocType) {
+        level.put(op, lvl);
+        assoc.put(op, assocType);
+    }
+
+    static void printGrammar() {
+        System.out.println("========== GRAMMAR ==========");
+        List<String> alts = new ArrayList<>();
+        for (List<String> body : productions) alts.add(String.join(" ", body));
+        System.out.println(NT + " -> " + String.join(" | ", alts));
+        System.out.println("\nOperator  Level  Associativity");
+        for (String op : level.keySet()) {
+            char c = assoc.get(op);
+            String as = c == 'L' ? "Left" : (c == 'R' ? "Right" : "Prefix (unary)");
+            System.out.printf("%-9s %-6d %s%n", op, level.get(op), as);
+        }
+    }
+
+    // =====================================================================
+    // TASK A2 : Identify symbols automatically and check the grammar
+    // =====================================================================
+    static void identifyTerminals() {
+        Set<String> raw = new LinkedHashSet<>();
+        for (List<String> body : productions)
+            for (String s : body)
+                if (!s.equals(NT) && !s.equals(EPSILON)) raw.add(s);
+
+        // The operand is the terminal that forms a production body on its own (E -> num)
+        operand = null;
+        for (List<String> body : productions)
+            if (body.size() == 1 && !body.get(0).equals(NT) && !body.get(0).equals(EPSILON))
+                operand = body.get(0);
+
+        // Order used for printing: operand, operators, other terminals ( ), then $ last
+        terminals.clear();
+        if (operand != null) terminals.add(operand);
+        for (String op : level.keySet()) if (raw.contains(op)) terminals.add(op);
+        terminals.addAll(raw);
+        terminals.add(END);
+        hasParens = terminals.contains("(") && terminals.contains(")");
+
+        System.out.println("\n========== SYMBOLS ==========");
+        System.out.println("Non-terminal : " + NT);
+        System.out.println("Operand      : " + operand);
+        System.out.println("Operators    : " + String.join(" ", level.keySet()));
+        System.out.println("Parentheses  : " + (hasParens ? "yes" : "no"));
+        System.out.println("Terminals    : " + String.join(" ", terminals));
+    }
+
+    // Rule 1: no two adjacent non-terminals.  Rule 2: no epsilon production.
+    static boolean checkOperatorGrammar() {
+        System.out.println("\n========== OPERATOR GRAMMAR CHECK ==========");
+        boolean ok = true;
+        for (List<String> body : productions) {
+            if (body.contains(EPSILON)) {
+                System.out.println("NOT an operator grammar: epsilon production E -> " + body);
+                ok = false;
+            }
+            for (int i = 0; i + 1 < body.size(); i++)
+                if (body.get(i).equals(NT) && body.get(i + 1).equals(NT)) {
+                    System.out.println("NOT an operator grammar: adjacent E E in E -> " + body);
+                    ok = false;
+                }
+        }
+        for (String t : terminals)
+            if (!t.equals(END) && !level.containsKey(t) && !t.equals(operand)
+                    && !t.equals("(") && !t.equals(")")) {
+                System.out.println("No precedence declared for terminal " + t);
+                ok = false;
+            }
+        if (ok) {
+            System.out.println("Rule 1 (no two adjacent non-terminals) : satisfied");
+            System.out.println("Rule 2 (no epsilon-production)         : satisfied");
+            System.out.println("Every terminal has a precedence (or is operand / parenthesis)");
+        }
+        System.out.println(ok ? "Grammar is an operator grammar." : "Fix the grammar first.");
+        return ok;
+    }
+
+    public static void main(String[] args) {
+        System.out.println("################ TASK A2 : IDENTIFY SYMBOLS + OPERATOR GRAMMAR CHECK ################");
+        createGrammar();
+        printGrammar();
+        identifyTerminals();
+        checkOperatorGrammar();
+    }
+}

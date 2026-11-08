@@ -1,0 +1,477 @@
+import java.util.*;
+
+public class taskB1 {
+
+    static final String EPSILON = "ε";   // epsilon
+    static final String END = "$";
+    static final String NT = "E";             // the only non-terminal
+
+    // ---------- Grammar data ----------
+    static List<List<String>> productions = new ArrayList<>();   // bodies of E -> ...
+    static Set<String> terminals = new LinkedHashSet<>();        // includes $
+    static Map<String, Integer> level = new LinkedHashMap<>();   // operator precedence level
+    static Map<String, Character> assoc = new LinkedHashMap<>(); // 'L', 'R' (or 'P' = prefix/unary)
+    static String operand = null;
+    static boolean hasParens = false;
+
+    // =====================================================================
+    // TASK A1 : Store the grammar (no ORT entries are typed anywhere)
+    // =====================================================================
+    static void createGrammar() {
+        addProduction("E", "-", "E");     // E -> E - E
+        addProduction("E", "/", "E");     // E -> E / E
+        addProduction("E", "^", "E");     // E -> E ^ E
+        addProduction("(", "E", ")");     // E -> ( E )
+        addProduction("num");             // E -> num
+
+        declareOperator("-", 1, 'L');     // lowest precedence, left associative
+        declareOperator("/", 2, 'L');     // middle precedence, left associative
+        declareOperator("^", 3, 'R');     // highest precedence, RIGHT associative
+    }
+
+    // addProduction("E", "-", "E") stores the body of E -> E - E
+    static void addProduction(String... body) {
+        productions.add(Arrays.asList(body));
+    }
+
+    static void declareOperator(String op, int lvl, char assocType) {
+        level.put(op, lvl);
+        assoc.put(op, assocType);
+    }
+
+    static void printGrammar() {
+        System.out.println("========== GRAMMAR ==========");
+        List<String> alts = new ArrayList<>();
+        for (List<String> body : productions) alts.add(String.join(" ", body));
+        System.out.println(NT + " -> " + String.join(" | ", alts));
+        System.out.println("\nOperator  Level  Associativity");
+        for (String op : level.keySet()) {
+            char c = assoc.get(op);
+            String as = c == 'L' ? "Left" : (c == 'R' ? "Right" : "Prefix (unary)");
+            System.out.printf("%-9s %-6d %s%n", op, level.get(op), as);
+        }
+    }
+
+    // =====================================================================
+    // TASK A2 : Identify symbols automatically and check the grammar
+    // =====================================================================
+    static void identifyTerminals() {
+        Set<String> raw = new LinkedHashSet<>();
+        for (List<String> body : productions)
+            for (String s : body)
+                if (!s.equals(NT) && !s.equals(EPSILON)) raw.add(s);
+
+        // The operand is the terminal that forms a production body on its own (E -> num)
+        operand = null;
+        for (List<String> body : productions)
+            if (body.size() == 1 && !body.get(0).equals(NT) && !body.get(0).equals(EPSILON))
+                operand = body.get(0);
+
+        // Order used for printing: operand, operators, other terminals ( ), then $ last
+        terminals.clear();
+        if (operand != null) terminals.add(operand);
+        for (String op : level.keySet()) if (raw.contains(op)) terminals.add(op);
+        terminals.addAll(raw);
+        terminals.add(END);
+        hasParens = terminals.contains("(") && terminals.contains(")");
+
+        System.out.println("\n========== SYMBOLS ==========");
+        System.out.println("Non-terminal : " + NT);
+        System.out.println("Operand      : " + operand);
+        System.out.println("Operators    : " + String.join(" ", level.keySet()));
+        System.out.println("Parentheses  : " + (hasParens ? "yes" : "no"));
+        System.out.println("Terminals    : " + String.join(" ", terminals));
+    }
+
+    // Rule 1: no two adjacent non-terminals.  Rule 2: no epsilon production.
+    static boolean checkOperatorGrammar() {
+        System.out.println("\n========== OPERATOR GRAMMAR CHECK ==========");
+        boolean ok = true;
+        for (List<String> body : productions) {
+            if (body.contains(EPSILON)) {
+                System.out.println("NOT an operator grammar: epsilon production E -> " + body);
+                ok = false;
+            }
+            for (int i = 0; i + 1 < body.size(); i++)
+                if (body.get(i).equals(NT) && body.get(i + 1).equals(NT)) {
+                    System.out.println("NOT an operator grammar: adjacent E E in E -> " + body);
+                    ok = false;
+                }
+        }
+        for (String t : terminals)
+            if (!t.equals(END) && !level.containsKey(t) && !t.equals(operand)
+                    && !t.equals("(") && !t.equals(")")) {
+                System.out.println("No precedence declared for terminal " + t);
+                ok = false;
+            }
+        if (ok) {
+            System.out.println("Rule 1 (no two adjacent non-terminals) : satisfied");
+            System.out.println("Rule 2 (no epsilon-production)         : satisfied");
+            System.out.println("Every terminal has a precedence (or is operand / parenthesis)");
+        }
+        System.out.println(ok ? "Grammar is an operator grammar." : "Fix the grammar first.");
+        return ok;
+    }
+
+    // =====================================================================
+    // TASK A3 : Build the ORT from precedence + associativity (not hard-coded)
+    // =====================================================================
+    static Map<String, Map<String, String>> ort = new LinkedHashMap<>();
+
+    static void setRel(String a, String b, String r) { ort.get(a).put(b, r); }
+
+    static void buildORT() {
+        ort.clear();
+        for (String a : terminals) {
+            ort.put(a, new LinkedHashMap<>());
+            for (String b : terminals) ort.get(a).put(b, "");
+        }
+        // Rules 3 & 4: operator against operator (precedence, then associativity)
+        for (String a : level.keySet())
+            for (String b : level.keySet()) {
+                if (level.get(a) > level.get(b)) setRel(a, b, ">");
+                else if (level.get(a) < level.get(b)) setRel(a, b, "<");
+                else setRel(a, b, assoc.get(a) == 'L' ? ">" : "<");   // ^ < ^ (right assoc)
+            }
+        // Rules 1 & 2: operand and $ against operators
+        for (String op : level.keySet()) {
+            setRel(operand, op, ">");  setRel(op, operand, "<");
+            setRel(END, op, "<");      setRel(op, END, ">");
+        }
+        setRel(operand, END, ">");  setRel(END, operand, "<");
+        // Parenthesis rules
+        if (hasParens) {
+            for (String op : level.keySet()) {
+                setRel(op, "(", "<");  setRel("(", op, "<");     // theta < (    ( < theta
+                setRel(op, ")", ">");  setRel(")", op, ">");     // theta > )    ) > theta
+            }
+            setRel("(", operand, "<");  setRel(operand, ")", ">");
+            setRel("(", "(", "<");      setRel(")", ")", ">");
+            setRel("(", ")", "=");
+            setRel(END, "(", "<");      setRel(")", END, ">");
+        }
+        // Rule 5: $ meets $
+        setRel(END, END, "acc");
+    }
+
+    static void printKeyRelations() {
+        System.out.println("\n========== KEY RELATIONS PRODUCED BY buildORT() ==========");
+        String[][] keys = {{"^", "^", "right associative -> shift first"},
+                           {"/", "/", "left associative  -> reduce first"},
+                           {"-", "-", "left associative  -> reduce first"},
+                           {"-", "/", "/ binds tighter than -"},
+                           {"/", "^", "^ binds tighter than /"},
+                           {"^", "-", "^ binds tighter than -"},
+                           {"(", ")", "matching pair"}};
+        for (String[] k : keys)
+            System.out.printf("%-3s vs %-3s : %-4s (%s)%n", k[0], k[1], ort.get(k[0]).get(k[1]), k[2]);
+    }
+
+    // =====================================================================
+    // TASK A4 : Display and verify the ORT
+    // =====================================================================
+    static void printORT() {
+        System.out.println("\n========== OPERATOR RELATION TABLE (ORT) ==========");
+        System.out.println("(row = top terminal of stack, column = next input symbol)");
+        System.out.printf("%-8s", "");
+        for (String b : terminals) System.out.printf("%-8s", b);
+        System.out.println();
+        for (String a : terminals) {
+            System.out.printf("%-8s", a);
+            for (String b : terminals) {
+                String r = ort.get(a).get(b);
+                System.out.printf("%-8s", r.isEmpty() ? "-" : r);
+            }
+            System.out.println();
+        }
+    }
+
+    // Hand-derived table, used ONLY to check the program output (never used to build the ORT)
+    static final String[] HAND_ORDER = {"num", "-", "/", "^", "(", ")", "$"};
+    static final String[][] HAND_ORT = {
+        //  num   -    /    ^    (    )    $
+        {   "",  ">", ">", ">", "",  ">", ">"   },   // num
+        {   "<", ">", "<", "<", "<", ">", ">"   },   // -
+        {   "<", ">", ">", "<", "<", ">", ">"   },   // /
+        {   "<", ">", ">", "<", "<", ">", ">"   },   // ^
+        {   "<", "<", "<", "<", "<", "=", ""    },   // (
+        {   "",  ">", ">", ">", "",  ">", ">"   },   // )
+        {   "<", "<", "<", "<", "<", "",  "acc" }    // $
+    };
+
+    static void compareWithHandTable() {
+        System.out.println("\n========== PROGRAM ORT vs HAND-DERIVED ORT ==========");
+        int diff = 0;
+        for (int i = 0; i < HAND_ORDER.length; i++)
+            for (int j = 0; j < HAND_ORDER.length; j++) {
+                String prog = ort.get(HAND_ORDER[i]).get(HAND_ORDER[j]);
+                if (!prog.equals(HAND_ORT[i][j])) {
+                    diff++;
+                    System.out.println("DIFFERENT cell [" + HAND_ORDER[i] + ", " + HAND_ORDER[j]
+                            + "] program = '" + prog + "', hand = '" + HAND_ORT[i][j] + "'");
+                }
+            }
+        if (diff == 0)
+            System.out.println("No differences: all " + (HAND_ORDER.length * HAND_ORDER.length)
+                    + " cells of the program ORT match the hand-derived ORT.");
+
+        int lt = 0, gt = 0, eq = 0, blank = 0;
+        for (String a : terminals)
+            for (String b : terminals) {
+                String r = ort.get(a).get(b);
+                if (r.equals("<")) lt++; else if (r.equals(">")) gt++;
+                else if (r.equals("=")) eq++; else if (r.isEmpty()) blank++;
+            }
+        System.out.println("Cells: '<' = " + lt + ", '>' = " + gt + ", '=' = " + eq
+                + ", blank = " + blank + ", acc = 1");
+    }
+
+    static void listBlankCells() {
+        System.out.println("\n========== BLANK CELLS (syntax errors) ==========");
+        for (String a : terminals)
+            for (String b : terminals)
+                if (ort.get(a).get(b).isEmpty())
+                    System.out.printf("[%-3s, %-3s] : %s%n", a, b, blankReason(a, b));
+    }
+
+    static String blankReason(String a, String b) {
+        boolean aOpnd = a.equals(operand) || a.equals(")");   // things that END an expression
+        boolean bOpnd = b.equals(operand) || b.equals("(");   // things that START an expression
+        if (a.equals(operand) && b.equals(operand)) return "two operands with no operator between them (num num)";
+        if (a.equals(operand) && b.equals("(")) return "operand followed by '(' - an operator is missing (num ( ...)";
+        if (a.equals(")") && b.equals("(")) return "') (' - an operator is missing between the two groups";
+        if (a.equals(")") && b.equals(operand)) return "') num' - an operator is missing after ')'";
+        if (a.equals("(") && b.equals(END)) return "input ends while a '(' is still open";
+        if (a.equals(END) && b.equals(")")) return "')' with no matching '('";
+        if (aOpnd && bOpnd) return "two complete operands side by side - operator missing";
+        return "these two terminals can never be adjacent in a valid sentential form";
+    }
+
+    // =====================================================================
+    // TASK A5 : Shift-reduce parser (the relation comes from rel())
+    // =====================================================================
+    static boolean verbose = true;
+    static int lastStep;                                   // step where parsing stopped
+    static String lastMessage = "";                        // ACCEPT or the error message
+    static List<String[]> reductions = new ArrayList<>();  // {stack before, handle}
+
+    static void row(int step, List<String> stack, List<String> input, String cmp, String action) {
+        if (verbose)
+            System.out.printf("%-5d%-28s%-28s%-12s%s%n", step, String.join(" ", stack),
+                    String.join(" ", input), cmp, action);
+    }
+
+    static boolean finish(int step, boolean ok, String msg) {
+        lastStep = step;
+        lastMessage = msg;
+        return ok;
+    }
+
+    static boolean parse(String text, boolean useOFT) {
+        List<String> tokens = tokenize(text);
+        tokens.add(END);
+        List<String> stack = new ArrayList<>();
+        stack.add(END);
+        reductions.clear();
+        int ip = 0, step = 0;
+        if (verbose) {
+            System.out.println("\n========== PARSING TRACE (" + (useOFT ? "OFT" : "ORT") + ") : "
+                    + text + " ==========");
+            System.out.printf("%-5s%-28s%-28s%-12s%s%n", "Step", "Stack", "Input", "Compare", "Action");
+        }
+        while (true) {
+            step++;
+            String a = topTerminal(stack);
+            String b = tokens.get(ip);
+            List<String> rest = new ArrayList<>(tokens.subList(ip, tokens.size()));
+            List<String> before = new ArrayList<>(stack);
+
+            if (!terminals.contains(b)) {
+                String m = "ERROR: unknown symbol " + b;
+                row(step, before, rest, "-", m);
+                return finish(step, false, m);
+            }
+            if (a.equals(END) && b.equals(END)) {
+                boolean ok = stack.size() == 2 && stack.get(1).equals(NT);
+                String m = ok ? "ACCEPT" : "ERROR: input ended before a complete expression";
+                row(step, before, rest, "$ = $", m);
+                return finish(step, ok, m);
+            }
+            String r = rel(a, b, useOFT);
+            String cmp = a + " " + (r.isEmpty() ? "?" : r) + " " + b;
+            if (r.isEmpty()) {
+                String m = "ERROR: no relation between " + a + " and " + b;
+                row(step, before, rest, cmp, m);
+                return finish(step, false, m);
+            }
+            if (b.equals(END) && !r.equals(">")) {            // $ can never be shifted
+                String m = "ERROR: unexpected end of input";
+                row(step, before, rest, cmp, m);
+                return finish(step, false, m);
+            }
+            if (r.equals("<") || r.equals("=")) {             // SHIFT
+                stack.add(b);
+                ip++;
+                row(step, before, rest, cmp, "Shift " + b);
+            } else {                                          // REDUCE: pop the handle
+                LinkedList<String> handle = new LinkedList<>();
+                if (stack.get(stack.size() - 1).equals(NT)) handle.addFirst(pop(stack));
+                String last = pop(stack);
+                handle.addFirst(last);
+                while (true) {
+                    if (stack.get(stack.size() - 1).equals(NT)) handle.addFirst(pop(stack));
+                    String t = topTerminal(stack);
+                    if (t.equals(END) || rel(t, last, useOFT).equals("<")) break;
+                    last = pop(stack);
+                    handle.addFirst(last);
+                }
+                // Handle check: the popped symbols must be exactly a production body
+                if (!productions.contains(handle)) {
+                    String m = "ERROR: " + handle + " is not a production body";
+                    row(step, before, rest, cmp, m);
+                    return finish(step, false, m);
+                }
+                stack.add(NT);
+                reductions.add(new String[]{String.join(" ", before), String.join(" ", handle)});
+                row(step, before, rest, cmp, "Reduce E -> " + String.join(" ", handle));
+            }
+        }
+    }
+
+    static String pop(List<String> stack) { return stack.remove(stack.size() - 1); }
+
+    static String topTerminal(List<String> stack) {
+        for (int i = stack.size() - 1; i >= 0; i--)
+            if (!stack.get(i).equals(NT)) return stack.get(i);
+        return END;
+    }
+
+    // Which operator was reduced first? (read from the reductions recorded in the trace)
+    static void reportReductionOrder(String text) {
+        for (String[] red : reductions) {
+            String[] h = red[1].split(" ");
+            if (h.length == 3 && level.containsKey(h[1])) {
+                int count = 0;
+                for (String s : red[0].split(" ")) if (s.equals(h[1])) count++;
+                String which = count > 1 ? "the LAST (rightmost) " : "the FIRST (leftmost) ";
+                System.out.println("=> In \"" + text + "\", " + which + h[1] + " is reduced first."
+                        + "  First operator reduction: E -> " + red[1] + "  with stack [" + red[0] + "]");
+                return;
+            }
+        }
+    }
+
+    static void printResult(String label, boolean ok) {
+        System.out.println(label + " : " + (ok ? "ACCEPT" : "REJECT  (" + lastMessage + ", step " + lastStep + ")"));
+    }
+
+    static void interactive(boolean withOFT) {
+        Scanner sc = new Scanner(System.in);
+        while (true) {
+            System.out.print("\nEnter an input string, tokens separated by spaces (blank line to quit): ");
+            if (!sc.hasNextLine()) break;
+            String s = sc.nextLine().trim();
+            if (s.isEmpty()) break;
+            boolean r1 = parse(s, false);
+            int st1 = lastStep; String m1 = lastMessage;
+            System.out.println("ORT parser : " + (r1 ? "ACCEPT" : "REJECT  (" + m1 + ", step " + st1 + ")"));
+            if (withOFT) {
+                boolean r2 = parse(s, true);
+                System.out.println("OFT parser : " + (r2 ? "ACCEPT" : "REJECT  (" + lastMessage + ", step " + lastStep + ")"));
+            }
+        }
+    }
+
+    static List<String> tokenize(String input) {
+        List<String> tokens = new ArrayList<>();
+        input = input.trim();
+        if (!input.isEmpty()) tokens.addAll(Arrays.asList(input.split("\\s+")));
+        return tokens;
+    }
+
+    // Relation lookup: ORT only (the OFT is added in Activity B)
+    static String rel(String a, String b, boolean useOFT) {
+        return ort.get(a).get(b);
+    }
+
+    // =====================================================================
+    // TASK B1 : Build the precedence graph
+    // =====================================================================
+    static Map<String, Integer> f = new LinkedHashMap<>();
+    static Map<String, Integer> g = new LinkedHashMap<>();
+    static Map<String, String> parent = new LinkedHashMap<>();        // union-find for "="
+    static Map<String, Set<String>> graph = new LinkedHashMap<>();
+    static boolean oftExists = false;
+
+    static String find(String x) {
+        while (!parent.get(x).equals(x)) x = parent.get(x);
+        return x;
+    }
+
+    static void union(String x, String y) { parent.put(find(x), find(y)); }
+
+    static void addEdge(String from, String to) {
+        graph.computeIfAbsent(find(from), k -> new LinkedHashSet<>()).add(find(to));
+    }
+
+    // Display name of a (possibly merged) node, e.g. "f(()=g())"
+    static String nodeName(String rep) {
+        List<String> members = new ArrayList<>();
+        for (String n : parent.keySet()) if (find(n).equals(rep)) members.add(n);
+        members.sort((p, q) -> p.charAt(0) - q.charAt(0));    // f(...) before g(...)
+        return String.join("=", members);
+    }
+
+    static int buildGraph() {
+        parent.clear(); graph.clear();
+        System.out.println("\n========== PRECEDENCE GRAPH ==========");
+        // Step 1: one node f(a) and one node g(a) for every terminal
+        for (String a : terminals) {
+            parent.put("f(" + a + ")", "f(" + a + ")");
+            parent.put("g(" + a + ")", "g(" + a + ")");
+        }
+        // Step 2: a = b  ->  f(a) and g(b) become one node
+        for (String a : terminals)
+            for (String b : terminals)
+                if (ort.get(a).get(b).equals("=")) {
+                    union("f(" + a + ")", "g(" + b + ")");
+                    System.out.println("Merged f(" + a + ") and g(" + b + ") into one node  [" + a + " = " + b + "]");
+                }
+        for (String a : terminals) {
+            graph.computeIfAbsent(find("f(" + a + ")"), k -> new LinkedHashSet<>());
+            graph.computeIfAbsent(find("g(" + a + ")"), k -> new LinkedHashSet<>());
+        }
+        // Steps 3 & 4:  a > b : f(a) -> g(b)      a < b : g(b) -> f(a)
+        int edges = 0, cells = 0;
+        for (String a : terminals)
+            for (String b : terminals) {
+                String r = ort.get(a).get(b);
+                if (r.equals(">")) {
+                    addEdge("f(" + a + ")", "g(" + b + ")");
+                    System.out.println("f(" + a + ") -> g(" + b + ")   [" + a + " > " + b + "]");
+                    edges++; cells++;
+                }
+                if (r.equals("<")) {
+                    addEdge("g(" + b + ")", "f(" + a + ")");
+                    System.out.println("g(" + b + ") -> f(" + a + ")   [" + a + " < " + b + "]");
+                    edges++; cells++;
+                }
+            }
+        System.out.println("Number of edges: " + edges);
+        System.out.println("Number of '<' and '>' cells in the ORT: " + cells
+                + (edges == cells ? "  -> equal, OK" : "  -> MISMATCH"));
+        System.out.println("Number of nodes after merging: " + graph.size());
+        return edges;
+    }
+
+    public static void main(String[] args) {
+        System.out.println("################ TASK B1 : BUILD THE PRECEDENCE GRAPH ################");
+        createGrammar();
+        identifyTerminals();
+        if (!checkOperatorGrammar()) return;
+        buildORT();
+        printORT();
+
+        buildGraph();
+    }
+}

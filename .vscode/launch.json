@@ -3,6 +3,97 @@
   "configurations": [
     {
       "type": "java",
+      "name": "challenge",
+      "request": "launch",
+      "mainClass": "challenge",
+      "projectName": "Compiler Construction_1eba3d11"
+    },
+    {
+      "type": "java",
+      "name": "extensionTask",
+      "request": "launch",
+      "mainClass": "extensionTask",
+      "projectName": "Compiler Construction_1eba3d11"
+    },
+    {
+      "type": "java",
+      "name": "taskB5",
+      "request": "launch",
+      "mainClass": "taskB5",
+      "projectName": "Compiler Construction_1eba3d11"
+    },
+    {
+      "type": "java",
+      "name": "taskB4",
+      "request": "launch",
+      "mainClass": "taskB4",
+      "projectName": "Compiler Construction_1eba3d11"
+    },
+    {
+      "type": "java",
+      "name": "taskB3",
+      "request": "launch",
+      "mainClass": "taskB3",
+      "projectName": "Compiler Construction_1eba3d11"
+    },
+    {
+      "type": "java",
+      "name": "taskB2",
+      "request": "launch",
+      "mainClass": "taskB2",
+      "projectName": "Compiler Construction_1eba3d11"
+    },
+    {
+      "type": "java",
+      "name": "taskB1",
+      "request": "launch",
+      "mainClass": "taskB1",
+      "projectName": "Compiler Construction_1eba3d11"
+    },
+    {
+      "type": "java",
+      "name": "taskA5",
+      "request": "launch",
+      "mainClass": "taskA5",
+      "projectName": "Compiler Construction_1eba3d11"
+    },
+    {
+      "type": "java",
+      "name": "taskA4",
+      "request": "launch",
+      "mainClass": "taskA4",
+      "projectName": "Compiler Construction_1eba3d11"
+    },
+    {
+      "type": "java",
+      "name": "taskA3",
+      "request": "launch",
+      "mainClass": "taskA3",
+      "projectName": "Compiler Construction_1eba3d11"
+    },
+    {
+      "type": "java",
+      "name": "taskA2",
+      "request": "launch",
+      "mainClass": "taskA2",
+      "projectName": "Compiler Construction_1eba3d11"
+    },
+    {
+      "type": "java",
+      "name": "taskA1",
+      "request": "launch",
+      "mainClass": "taskA1",
+      "projectName": "Compiler Construction_1eba3d11"
+    },
+    {
+      "type": "java",
+      "name": "TaskA1",
+      "request": "launch",
+      "mainClass": "TaskA1",
+      "projectName": "Compiler Construction_1eba3d11"
+    },
+    {
+      "type": "java",
       "name": "Challenge_UserGrammar",
       "request": "launch",
       "mainClass": "Lab8.Challenge_UserGrammar",
