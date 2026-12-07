@@ -3,6 +3,20 @@
   "configurations": [
     {
       "type": "java",
+      "name": "finalChallenge",
+      "request": "launch",
+      "mainClass": "finalChallenge",
+      "projectName": "Compiler Construction_1eba3d11"
+    },
+    {
+      "type": "java",
+      "name": "extension",
+      "request": "launch",
+      "mainClass": "extension",
+      "projectName": "Compiler Construction_1eba3d11"
+    },
+    {
+      "type": "java",
       "name": "challengeTask",
       "request": "launch",
       "mainClass": "challengeTask",
